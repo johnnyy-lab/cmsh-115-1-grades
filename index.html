@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>旗美高中 115-1 資訊科技 - 學生個人成績查詢</title>
+  <script src="https://accounts.google.com/gsi/client" async defer onerror="onGsiLoadError()"></script>
+  <style>
+    :root {
+      --primary: #2563EB;
+      --bg: #F8FAFC;
+      --border: #E2E8F0;
+      --text: #0F172A;
+      --text-muted: #64748B;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft JhengHei", "微軟正黑體", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      background: white;
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .brand-title { display: flex; align-items: center; gap: 10px; font-size: 1.15rem; font-weight: 700; color: #1E3A8A; }
+    .badge-student { background: #DBEAFE; color: #1E40AF; font-size: 0.75rem; padding: 3px 8px; border-radius: 9999px; white-space: nowrap; }
+    .btn-logout {
+      display: none;
+      background: #F1F5F9; border: 1px solid #CBD5E1; color: #475569;
+      padding: 6px 14px; border-radius: 6px; cursor: pointer; font-size: 0.9rem; font-weight: 600;
+    }
+    .btn-logout:hover { background: #E2E8F0; }
+    .container { max-width: 900px; width: 100%; margin: 0 auto; padding: 24px 16px; flex: 1; }
+    .panel {
+      max-width: 480px; margin: 48px auto; background: white; border: 1px solid var(--border);
+      border-radius: 20px; padding: 36px 28px; text-align: center;
+      box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
+    }
+    .login-title { font-size: 1.5rem; font-weight: 800; margin: 6px 0 8px; color: #0F172A; }
+    .login-desc { color: var(--text-muted); margin-bottom: 20px; font-size: 0.95rem; }
+    .login-notice {
+      background: #EFF6FF; border: 1px solid #BFDBFE; border-radius: 12px;
+      padding: 14px 16px; text-align: left; font-size: 0.87rem; margin-bottom: 22px; color: #1E40AF;
+    }
+    .login-notice ul { margin-left: 18px; }
+    .login-notice li + li { margin-top: 4px; }
+    .btn-google-wrap {
+      display: flex; justify-content: center; align-items: center; min-height: 44px; margin-bottom: 16px;
+    }
+    .status-note {
+      display: none; font-size: 0.92rem; color: #1E40AF; background: #EFF6FF;
+      border: 1px solid #BFDBFE; border-radius: 10px; padding: 12px 16px; margin-bottom: 16px;
+    }
+    .alert-box, .ready-box {
+      display: none; padding: 14px 16px; border-radius: 10px; margin-bottom: 16px;
+      text-align: left; white-space: pre-wrap; font-size: 0.92rem; line-height: 1.55;
+    }
+    .alert-box { background: #FEF2F2; border: 1px solid #FCA5A5; color: #991B1B; }
+    .ready-box { background: #ECFDF5; border: 1px solid #6EE7B7; color: #065F46; }
+    #student-dashboard { display: none; }
+    .student-header-card {
+      background: linear-gradient(135deg, #1E3A8A 0%, #2563EB 100%);
+      color: white; border-radius: 16px; padding: 28px 24px; margin-bottom: 24px;
+    }
+    .student-header-card h2 { font-size: 1.7rem; margin-bottom: 8px; }
+    .student-tags { display: flex; gap: 8px; flex-wrap: wrap; }
+    .tag { background: rgba(255,255,255,0.2); padding: 4px 10px; border-radius: 6px; font-size: 0.9rem; }
+    .summary-bar { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 24px; }
+    .summary-card { background: white; border: 1px solid var(--border); border-radius: 10px; padding: 14px 18px; }
+    .summary-card h5 { font-size: 0.78rem; color: var(--text-muted); margin-bottom: 4px; }
+    .summary-card p { font-size: 1.25rem; font-weight: 800; }
+    .section-title { font-weight: 700; margin: 12px 0 14px; font-size: 1.05rem; }
+    .conduct-empty {
+      background: white; border: 1px solid var(--border); border-radius: 12px;
+      padding: 16px 18px; color: var(--text-muted);
+    }
+    .assignment-card {
+      background: white; border: 1px solid var(--border); border-radius: 12px;
+      padding: 18px 20px; margin-bottom: 12px; display: flex; justify-content: space-between; gap: 16px;
+    }
+    .asgn-title { font-weight: 700; }
+    .asgn-index { font-size: 0.8rem; color: #64748B; }
+    .score-badge { display: inline-block; padding: 5px 14px; border-radius: 8px; font-weight: 800; }
+    .badge-graded { background: #DCFCE7; color: #15803D; }
+    .badge-100 { background: #FEF3C7; color: #B45309; }
+    .badge-unsubmitted { background: #FEE2E2; color: #B91C1C; }
+    .badge-abnormal { background: #F3E8FF; color: #6B21A8; }
+    .badge-pending { background: #F1F5F9; color: #64748B; }
+    .status-text { font-size: 0.75rem; margin-top: 4px; font-weight: 600; color: #475569; }
+    footer {
+      border-top: 1px solid var(--border); background: white; text-align: center;
+      color: var(--text-muted); font-size: 0.8rem; padding: 18px 16px; line-height: 1.6;
+    }
+    @media (max-width: 640px) {
+      header { padding: 12px 16px; }
+      .brand-title { font-size: 1rem; gap: 6px; }
+      .panel { margin: 24px auto; padding: 28px 20px; }
+      .assignment-card { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand-title">
+      <span>旗美高中 115-1 資訊科技</span>
+      <span class="badge-student">學生個人成績查詢</span>
+    </div>
+    <button class="btn-logout" id="logout-btn" type="button" onclick="logout()">登出／換帳號</button>
+  </header>
+  <div class="container">
+    <div id="login-view" class="panel">
+      <h2 class="login-title">學生個人成績查詢</h2>
+      <p class="login-desc">請使用 Google 帳號登入查詢自己的成績</p>
+      <div class="login-notice">
+        <ul>
+          <li>學校信箱、個人 Gmail 或其他已登記信箱皆可登入查詢，看到的是同一份個人成績。</li>
+          <li>登入後只會顯示自己的各次作業分數，以及上課加扣分紀錄（日期、類型、情節），不顯示加減分與學期總分。</li>
+          <li>如顯示「尚未登記」，可再點一次按鈕換用學校信箱或已加入 Classroom 的個人 Gmail。</li>
+        </ul>
+      </div>
+      <div id="alert-box" class="alert-box"></div>
+      <div id="ready-box" class="ready-box"></div>
+      <div id="loading-box" class="status-note">正在驗證身分並讀取成績，請稍候...</div>
+      <div class="btn-google-wrap">
+        <div id="google-btn"></div>
+      </div>
+    </div>
+    <div id="student-dashboard">
+      <div class="student-header-card">
+        <h2 id="student-name-text"></h2>
+        <div class="student-tags">
+          <span class="tag" id="student-class-text"></span>
+          <span class="tag" id="student-seat-text"></span>
+          <span class="tag" id="student-sid-text"></span>
+        </div>
+      </div>
+      <div class="summary-bar">
+        <div class="summary-card"><h5>本學期作業數</h5><p id="sum-total">-</p></div>
+        <div class="summary-card"><h5>缺交（0 分）</h5><p id="sum-zero" style="color:#DC2626;">-</p></div>
+        <div class="summary-card"><h5>尚未登錄</h5><p id="sum-pending">-</p></div>
+      </div>
+      <div class="section-title">各次作業分數</div>
+      <div id="assignment-list-container"></div>
+      <div class="section-title">上課加扣分紀錄</div>
+      <div id="conduct-list"></div>
+    </div>
+  </div>
+  <footer>
+    高雄市立旗美高級中學 115 學年度第 1 學期資訊科技<br>
+    隱私權說明：本頁僅透過 Google 登入驗證信箱以查詢個人成績，不儲存密碼、不公開學生資料。
+  </footer>
+  <script>
+    var GOOGLE_CLIENT_ID = "13861114647-aphl0vpk50ja09e3nbugih7vkh7cot2a.apps.googleusercontent.com";
+    var OWNER_EXEC_URL = "https://script.google.com/macros/s/AKfycbwNQj_MfGLesO-yDg84bKy5H3L1QsRZ1t-JMiGKzrUKTJ3WVApyYVwkgkfQQhru4ZoM3A/exec";
+    var gsiInitialized = false;
+    var gsiLoadFailed = false;
+    var gsiTimer = null;
+
+    function initGsi() {
+      if (gsiInitialized || gsiLoadFailed) {
+        return;
+      }
+      if (!window.google || !window.google.accounts || !window.google.accounts.id) {
+        return;
+      }
+      if (gsiTimer) {
+        clearTimeout(gsiTimer);
+        gsiTimer = null;
+      }
+      gsiInitialized = true;
+      window.google.accounts.id.initialize({
+        client_id: GOOGLE_CLIENT_ID,
+        callback: handleCredentialResponse,
+        auto_select: false,
+        ux_mode: "popup"
+      });
+      var btn = document.getElementById("google-btn");
+      btn.innerHTML = "";
+      window.google.accounts.id.renderButton(btn, {
+        type: "standard",
+        shape: "rectangular",
+        theme: "outline",
+        text: "signin_with",
+        size: "large",
+        logo_alignment: "left",
+        locale: "zh-TW"
+      });
+    }
+
+    function onGsiLoadError() {
+      gsiLoadFailed = true;
+      if (gsiTimer) {
+        clearTimeout(gsiTimer);
+        gsiTimer = null;
+      }
+      showError("無法載入 Google 登入按鈕。請確認網路連線正常，或暫時停用廣告攔截／隱私保護擴充功能後重新整理頁面。");
+    }
+
+    function waitForGsi(attemptsLeft) {
+      if (gsiInitialized || gsiLoadFailed) {
+        return;
+      }
+      if (window.google && window.google.accounts && window.google.accounts.id) {
+        initGsi();
+        return;
+      }
+      if (attemptsLeft <= 0) {
+        showError("Google 登入元件載入逾時。請確認網路連線正常，或暫時停用可能阻擋 accounts.google.com 的擴充功能後重新整理頁面。");
+        return;
+      }
+      gsiTimer = setTimeout(function () {
+        waitForGsi(attemptsLeft - 1);
+      }, 300);
+    }
+
+    function handleCredentialResponse(response) {
+      clearMessages();
+      if (!response || !response.credential) {
+        showError("沒有取得 Google 登入憑證，請重新點擊登入按鈕。");
+        return;
+      }
+      setLoading(true);
+      fetch(OWNER_EXEC_URL, {
+        method: "POST",
+        credentials: "omit",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ credential: response.credential }),
+        redirect: "follow"
+      })
+        .then(function (resp) {
+          return resp.text().then(function (text) {
+            return { ok: resp.ok, status: resp.status, text: text };
+          });
+        })
+        .then(function (res) {
+          setLoading(false);
+          var data;
+          try {
+            data = JSON.parse(res.text || "");
+          } catch (err) {
+            showError("查詢服務暫時沒有回傳正確資料（HTTP " + res.status + "），請稍後再試一次。");
+            return;
+          }
+          onLookup(data);
+        })
+        .catch(function (err) {
+          setLoading(false);
+          var msg = err && err.message ? "（" + err.message + "）" : "";
+          showError("目前連不上成績查詢服務，請確認網路後再試一次。" + msg);
+        });
+    }
+
+    function onLookup(data) {
+      if (data && data.success && data.ready) {
+        showReady(data.message || "教師帳號驗證成功，學生查詢服務運作正常。");
+        return;
+      }
+      if (data && data.code === "not_registered") {
+        var shown = String(data.email || "").trim();
+        if (shown.indexOf("@") !== -1) {
+          showError("尚未登記。目前登入的是 " + shown + "，此信箱尚未登記在任課教師名冊中。請點擊下方按鈕改用您的學校信箱或已加入 Classroom 的個人 Gmail 重新登入。");
+        } else {
+          showError("尚未登記。此信箱尚未登記在任課教師名冊中。請點擊下方按鈕改用您的學校信箱或已加入 Classroom 的個人 Gmail 重新登入。");
+        }
+        return;
+      }
+      if (!data || !data.success || !data.student) {
+        showError((data && data.error) || "查詢失敗，請重新登入再試一次。");
+        return;
+      }
+      renderStudent(data.student);
+    }
+
+    function renderStudent(student) {
+      clearMessages();
+      document.getElementById("login-view").style.display = "none";
+      document.getElementById("student-dashboard").style.display = "block";
+      document.getElementById("logout-btn").style.display = "inline-block";
+      document.getElementById("student-name-text").textContent = student.name + " 同學";
+      document.getElementById("student-class-text").textContent = "班級 " + student.class_code;
+      document.getElementById("student-seat-text").textContent = "座號 " + String(student.seat).padStart(2, "0");
+      document.getElementById("student-sid-text").textContent = "學號 " + student.student_id;
+
+      var assignments = student.assignments || [];
+      var zeros = assignments.filter(function (item) { return item.status === "unsubmitted"; }).length;
+      var pending = assignments.filter(function (item) { return item.status === "pending"; }).length;
+      document.getElementById("sum-total").textContent = student.assignment_count + " 項";
+      document.getElementById("sum-zero").textContent = zeros + " 項";
+      document.getElementById("sum-pending").textContent = pending + " 項";
+
+      document.getElementById("assignment-list-container").innerHTML = assignments.map(function (item, index) {
+        var badge = "badge-pending";
+        var scoreText = "尚未登錄";
+        if (item.status === "graded") {
+          badge = item.score === 100 ? "badge-100" : "badge-graded";
+          scoreText = item.score + " 分";
+        } else if (item.status === "unsubmitted") {
+          badge = "badge-unsubmitted";
+          scoreText = "0 分";
+        } else if (item.status === "abnormal") {
+          badge = "badge-abnormal";
+          scoreText = "20 分";
+        }
+        return '<div class="assignment-card"><div><div class="asgn-index">作業 #' + (index + 1) + '</div><div class="asgn-title">' + escapeHtml(item.name) + '</div></div><div style="text-align:right;"><span class="score-badge ' + badge + '">' + scoreText + '</span><div class="status-text">' + escapeHtml(item.status_label) + '</div></div></div>';
+      }).join("");
+
+      var records = student.records || [];
+      var conduct = document.getElementById("conduct-list");
+      if (!records.length) {
+        conduct.innerHTML = '<div class="conduct-empty">目前沒有上課加扣分紀錄。</div>';
+      } else {
+        conduct.innerHTML = records.map(function (item) {
+          var label = [item.date, item.kind].filter(function (part) { return !!part; }).map(escapeHtml).join("　");
+          var when = label ? '<div class="asgn-index">' + label + '</div>' : "";
+          return '<div class="assignment-card"><div>' + when + '<div class="asgn-title">' + escapeHtml(item.text) + '</div></div></div>';
+        }).join("");
+      }
+      window.scrollTo(0, 0);
+    }
+
+    function logout() {
+      if (window.google && window.google.accounts && window.google.accounts.id) {
+        window.google.accounts.id.disableAutoSelect();
+      }
+      document.getElementById("student-dashboard").style.display = "none";
+      document.getElementById("logout-btn").style.display = "none";
+      document.getElementById("assignment-list-container").innerHTML = "";
+      document.getElementById("conduct-list").innerHTML = "";
+      document.getElementById("login-view").style.display = "block";
+      clearMessages();
+      window.scrollTo(0, 0);
+    }
+
+    function setLoading(show) {
+      document.getElementById("loading-box").style.display = show ? "block" : "none";
+    }
+
+    function clearMessages() {
+      setLoading(false);
+      document.getElementById("alert-box").style.display = "none";
+      document.getElementById("ready-box").style.display = "none";
+    }
+
+    function showError(message) {
+      document.getElementById("ready-box").style.display = "none";
+      var box = document.getElementById("alert-box");
+      box.style.display = "block";
+      box.textContent = message;
+    }
+
+    function showReady(message) {
+      document.getElementById("alert-box").style.display = "none";
+      var box = document.getElementById("ready-box");
+      box.style.display = "block";
+      box.textContent = message;
+    }
+
+    function escapeHtml(text) {
+      return String(text || "").replace(/[&<>"']/g, function (ch) {
+        return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch];
+      });
+    }
+
+    window.addEventListener("load", function () {
+      waitForGsi(35);
+    });
+  </script>
+</body>
+</html>
